@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CC: Tweaked 3D Turtle & Computer Studio</title>
+  <title>CC: Tweaked 3D Turtle, Computer & GPS Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -29,7 +29,6 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-    /* Responsive App Grid */
     #app-layout {
       display: flex;
       flex-direction: column;
@@ -94,17 +93,20 @@
     <div class="absolute top-2 left-2 right-2 z-20 flex flex-col gap-1.5 pointer-events-none">
       <!-- Primary Control Bar -->
       <div class="flex items-center justify-between gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 shadow-lg pointer-events-auto">
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0">
           <!-- Active Device Switcher Pill -->
-          <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-700 rounded-lg px-1.5 py-1">
-            <span id="device-badge-icon" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-            <select id="active-device-select" onchange="UI.selectActiveDevice(this.value)" class="bg-transparent text-[11px] font-mono-code font-bold text-amber-300 focus:outline-none cursor-pointer pr-1">
+          <div class="flex items-center gap-1 bg-slate-950/90 border border-slate-700 rounded-lg px-1.5 py-1 max-w-[140px] sm:max-w-[200px]">
+            <span id="device-badge-icon" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <select id="active-device-select" onchange="UI.selectActiveDevice(this.value)" class="bg-transparent text-[11px] font-mono-code font-bold text-amber-300 focus:outline-none cursor-pointer truncate w-full">
               <option value="turtle_0">🐢 Turtle #0</option>
             </select>
           </div>
           <button onclick="UI.openComputerModal()" title="Spawn or Manage CC: Tweaked Computers in 3D Chunk" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-[11px] font-semibold whitespace-nowrap">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             <span>+ PC</span>
+          </button>
+          <button onclick="UI.openGpsModal()" title="Deploy or Configure 4-Host GPS Constellation" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/50 text-cyan-300 text-[11px] font-semibold whitespace-nowrap">
+            <span>📡 GPS</span>
+            <span id="gps-badge-count" class="px-1 rounded bg-cyan-500/30 text-[10px] font-mono-code">0</span>
           </button>
         </div>
 
@@ -192,7 +194,7 @@
             <option value="minecraft:diamond_ore">Diamond Ore</option>
             <option value="minecraft:oak_log">Oak Log</option>
           </select>
-          <p class="text-[10px] text-slate-400 mt-1">Tip: Tap any Computer in 3D to switch to its terminal, or select a brush and click a block face to place!</p>
+          <p class="text-[10px] text-slate-400 mt-1">Tip: Tap any Computer in 3D to switch to its terminal, or click `📡 GPS` above to deploy a 4-host GPS constellation!</p>
         </div>
       </div>
     </div>
@@ -214,7 +216,7 @@
           <span id="console-unread-dot" class="hidden w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
         </button>
         <button onclick="UI.switchTab('inv')" id="tab-btn-inv" class="px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200">
-          Inv &amp; Computers
+          Inv, PC &amp; GPS
         </button>
       </div>
       <!-- Active Device Indicator in Workspace -->
@@ -252,11 +254,11 @@
 
         <!-- Row 2: Active Filename, State Pill & Custom CLI Args Input -->
         <div class="flex items-center gap-2">
-          <span id="editor-filename" class="font-mono-code text-xs font-bold text-amber-400 truncate">tunnel3x3.lua</span>
+          <span id="editor-filename" class="font-mono-code text-xs font-bold text-amber-400 truncate">gps_nav_demo.lua</span>
           <span id="vm-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono-code bg-slate-800 text-slate-300 border border-slate-700">IDLE</span>
           <div class="flex-1 flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
             <span class="text-[10px] font-mono-code text-slate-400 shrink-0">args:</span>
-            <input id="cli-args-input" type="text" placeholder="e.g. 6 true" class="w-full bg-transparent text-xs font-mono-code text-amber-200 focus:outline-none" />
+            <input id="cli-args-input" type="text" placeholder="e.g. 8 6 8 (or tunnel length)" class="w-full bg-transparent text-xs font-mono-code text-amber-200 focus:outline-none" />
           </div>
         </div>
       </div>
@@ -278,32 +280,38 @@
           <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400" id="console-device-pos">(7, 6, 10)</span>
         </div>
         <div class="flex items-center gap-2">
+          <button onclick="Terminal.runQuickGpsLocate()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[11px] font-mono-code">gps locate</button>
           <button onclick="Terminal.clear()" class="text-[11px] text-slate-400 hover:text-white">Clear</button>
         </div>
       </div>
       <div id="terminal-output" class="flex-1 p-3 font-mono-code text-xs leading-relaxed overflow-y-auto space-y-1 text-amber-100"></div>
       <form onsubmit="Terminal.handleCommand(event)" class="flex items-center gap-2 px-3 py-2 bg-slate-900 border-t border-slate-800">
         <span id="terminal-prompt-prefix" class="font-mono-code text-xs font-bold text-amber-400">turtle&gt;</span>
-        <input id="terminal-input" type="text" placeholder="Type filename + args (e.g. tunnel3x3 5), rednet, ls, help, or Lua..." autocomplete="off"
+        <input id="terminal-input" type="text" placeholder="Try: gps locate, gps host, gps_nav_demo 7 6 8, ls, help..." autocomplete="off"
           class="flex-1 bg-transparent font-mono-code text-xs text-white focus:outline-none" />
         <button type="submit" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-semibold text-xs">Send</button>
       </form>
     </div>
 
-    <!-- TAB 3: INVENTORY, COMPUTERS & MANUAL CONTROLLER -->
+    <!-- TAB 3: INVENTORY, COMPUTERS, GPS & MANUAL CONTROLLER -->
     <div id="tab-panel-inv" class="hidden flex-1 overflow-y-auto p-3 space-y-4 bg-slate-950">
-      <!-- CC: Tweaked Computers Manager Bar -->
+      <!-- CC: Tweaked GPS Constellation & Computers Manager Bar -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span>🖥️ CC: Tweaked Computers &amp; Turtles</span>
+              <span>📡 CC: Tweaked GPS Constellation &amp; Computers</span>
             </h3>
-            <p class="text-[11px] text-slate-400">Place stationary CraftOS computers in the chunk or switch active terminals</p>
+            <p class="text-[11px] text-slate-400">Trilateration requires ≥ 4 non-coplanar GPS hosts running <code class="text-cyan-300">gps host &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></p>
           </div>
-          <button onclick="UI.openComputerModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
-            + Add Computer
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button onclick="UI.openGpsModal()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+              📡 GPS Setup
+            </button>
+            <button onclick="UI.openComputerModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              + Add PC
+            </button>
+          </div>
         </div>
         <div id="device-list-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
@@ -347,7 +355,9 @@
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col justify-between space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Manual Turtle Control Pad</span>
-            <span class="text-[11px] font-mono-code text-slate-400">Direct API Calls</span>
+            <button onclick="Terminal.runQuickGpsLocate(); UI.switchTab('console');" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[11px] font-mono-code">
+              📡 Ping GPS
+            </button>
           </div>
 
           <div class="grid grid-cols-3 gap-1.5 text-xs font-semibold">
@@ -368,6 +378,58 @@
             <button onclick="Simulator.manualAction('placeDown')" class="p-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30">🧱 PlcDn</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 0: CC: TWEAKED GPS CONSTELLATION MANAGER -->
+<div id="gps-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3.5 shadow-2xl max-h-[90dvh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+      <h3 class="text-sm font-bold text-cyan-400 flex items-center gap-2">
+        <span>📡 CC: Tweaked 3D GPS Constellation System</span>
+      </h3>
+      <button onclick="UI.closeGpsModal()" class="text-slate-400 hover:text-white">✕</button>
+    </div>
+
+    <div class="space-y-3 text-xs">
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5 text-[11px] text-slate-300">
+        <div class="font-bold text-cyan-300">How CC: Tweaked GPS Works (Channel 65534):</div>
+        <p>1. When a Turtle or Computer calls <code class="text-amber-300">gps.locate(timeout, debug)</code>, it broadcasts <code class="text-cyan-300">"PING"</code> on modem channel <code class="text-cyan-300">gps.CHANNEL_GPS (65534)</code>.</p>
+        <p>2. Each computer running <code class="text-emerald-300">gps host &lt;x&gt; &lt;y&gt; &lt;z&gt;</code> replies with its coordinates, and the receiver measures the Euclidean distance to each host.</p>
+        <p>3. At least <strong>4 non-coplanar GPS hosts</strong> (not on the same flat plane) are required for unambiguous 3D trilateration.</p>
+      </div>
+
+      <!-- Status Summary -->
+      <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+        <div>
+          <div class="text-[11px] text-slate-400">Active GPS Satellites in Chunk</div>
+          <div id="gps-modal-status" class="text-xs font-mono-code font-bold text-emerald-400">4 Hosts Online (3D Fix Ready)</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="Devices.deployGpsCluster(); UI.renderGpsModalList();" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+            ⚡ Deploy 4-Host Sky Cluster
+          </button>
+          <button onclick="Devices.removeGpsCluster(); UI.renderGpsModalList();" class="px-2.5 py-1.5 rounded-lg bg-rose-900/40 hover:bg-rose-900/70 text-rose-200 text-xs">
+            Remove
+          </button>
+        </div>
+      </div>
+
+      <!-- List of GPS Hosts -->
+      <div>
+        <div class="text-[11px] font-semibold text-slate-400 mb-1.5">Active Computers &amp; GPS Host Status:</div>
+        <div id="gps-host-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <button onclick="UI.closeGpsModal(); FileSystem.selectFile('gps_nav_demo.lua'); UI.switchTab('code');" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold">
+          Load gps_nav_demo.lua
+        </button>
+        <button onclick="UI.closeGpsModal(); Terminal.runQuickGpsLocate(); UI.switchTab('console');" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+          Test gps.locate(2, true) Now
+        </button>
       </div>
     </div>
   </div>
@@ -422,11 +484,10 @@
         </div>
       </div>
 
-      <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[11px] text-slate-300 space-y-1">
-        <div class="font-semibold text-amber-300">Wireless Rednet &amp; Peripherals Included:</div>
-        <p>• Computers have a built-in wireless modem (`rednet.open("top")`, `rednet.broadcast()`, `rednet.send(id, msg)`).</p>
-        <p>• Send commands from a Computer to Turtle #0 using preset <code class="text-amber-300">rednet_controller.lua</code>!</p>
-      </div>
+      <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg p-2.5 cursor-pointer">
+        <input id="comp-is-gps" type="checkbox" class="accent-cyan-400 w-4 h-4" />
+        <span class="text-[11px] text-cyan-300 font-semibold">Enable as GPS Host (<code class="font-mono-code">gps host X Y Z</code> on Channel 65534)</span>
+      </label>
 
       <div class="flex items-center justify-end gap-2 pt-2">
         <button onclick="UI.placeComputerNextToTurtle()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">
@@ -490,11 +551,16 @@
 <div id="docs-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl max-h-[85dvh] overflow-y-auto text-xs">
     <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-      <h3 class="text-sm font-bold text-amber-400">📖 CC: Tweaked Turtle, Computer &amp; Rednet API</h3>
+      <h3 class="text-sm font-bold text-amber-400">📖 CC: Tweaked GPS, Vector, Turtle &amp; Rednet Docs</h3>
       <button onclick="UI.closeDocsModal()" class="text-slate-400 hover:text-white">✕</button>
     </div>
     <div class="space-y-2 font-mono-code text-[11px] text-slate-300">
-      <p class="text-amber-300 font-bold">Turtle Movement &amp; Actions:</p>
+      <p class="text-cyan-300 font-bold">GPS &amp; Vector API (Official CC: Tweaked Spec):</p>
+      <p>gps.CHANNEL_GPS -- 65534</p>
+      <p>x, y, z = gps.locate(timeout, debug) -- Trilaterates position from ≥4 GPS hosts</p>
+      <p>v = vector.new(x, y, z) -- Supports v1 + v2, v1 - v2, v:length(), v:normalize(), tostring(v)</p>
+      <p>Shell Commands: <span class="text-emerald-300">gps locate</span> | <span class="text-emerald-300">gps host [x y z]</span></p>
+      <p class="text-amber-300 font-bold pt-1">Turtle Movement &amp; Actions:</p>
       <p>turtle.forward() / back() / up() / down() / turnLeft() / turnRight()</p>
       <p>turtle.dig() / digUp() / digDown() / place() / placeUp() / placeDown()</p>
       <p>turtle.detect() / inspect() / select(1..16) / getItemCount() / getItemDetail() / refuel()</p>
@@ -502,10 +568,6 @@
       <p>os.getComputerID(), os.getComputerLabel(), os.setComputerLabel(name)</p>
       <p>rednet.open(side), rednet.send(targetID, message, protocol)</p>
       <p>rednet.broadcast(message, protocol), id, msg, proto = rednet.receive(protocol, timeout)</p>
-      <p>peripheral.getNames(), peripheral.isPresent(side), peripheral.getType(side)</p>
-      <p class="text-amber-300 font-bold pt-1">Filesystem &amp; Shell CLI Arguments:</p>
-      <p>local args = { ... } -- Read CLI arguments from toolbar or console</p>
-      <p>shell.run("script", arg1, arg2), fs.open(path, "w"|"r"), fs.list("")</p>
     </div>
   </div>
 </div>
@@ -520,7 +582,7 @@ const BLOCK_DEFS = {
   'minecraft:stone':       { name: 'Stone', solid: true, color: '#7d7d7d' },
   'minecraft:cobblestone': { name: 'Cobblestone', solid: true, color: '#686868' },
   'minecraft:bedrock':     { name: 'Bedrock', solid: true, unbreakable: true, color: '#333333' },
-  'minecraft:coal_ore':    { name: 'Coal Ore', solid: true, color: '#757575',drop: 'minecraft:coal', speck: '#1f1f1f' },
+  'minecraft:coal_ore':    { name: 'Coal Ore', solid: true, color: '#757575', drop: 'minecraft:coal', speck: '#1f1f1f' },
   'minecraft:iron_ore':    { name: 'Iron Ore', solid: true, color: '#757575', speck: '#d8af93' },
   'minecraft:diamond_ore': { name: 'Diamond Ore', solid: true, color: '#757575', speck: '#4aedd9' },
   'minecraft:oak_log':     { name: 'Oak Log', solid: true, color: '#6b5130', topColor: '#a68958' },
@@ -579,15 +641,12 @@ const TextureFactory = {
     ctx.strokeStyle = border;
     ctx.strokeRect(0.5, 0.5, 15, 15);
     if (isFront) {
-      // Terminal screen
       ctx.fillStyle = '#111827';
       ctx.fillRect(2, 2, 12, 9);
-      // Prompt cursor
-      ctx.fillStyle = isAdvanced ? '#fbbf24' : '#e5e7eb';
+      ctx.fillStyle = isAdvanced ? '#38bdf8' : '#e5e7eb';
       ctx.fillRect(3, 4, 2, 1);
       ctx.fillRect(6, 4, 4, 1);
       ctx.fillRect(3, 6, 5, 1);
-      // Status LED & disk drive slot
       ctx.fillStyle = '#10b981';
       ctx.fillRect(2, 13, 2, 1);
       ctx.fillStyle = '#374151';
@@ -609,12 +668,12 @@ const TextureFactory = {
       const front = this.createCanvasTexture(ctx => this.drawComputerFace(ctx, isAdv, true));
       this.dataUrls[id] = front.dataUrl;
       const mats = [
-        new THREE.MeshLambertMaterial({ map: side.tex }), // +X
-        new THREE.MeshLambertMaterial({ map: side.tex }), // -X
-        new THREE.MeshLambertMaterial({ map: side.tex }), // +Y
-        new THREE.MeshLambertMaterial({ map: side.tex }), // -Y
-        new THREE.MeshLambertMaterial({ map: front.tex }),// +Z (front)
-        new THREE.MeshLambertMaterial({ map: side.tex })  // -Z
+        new THREE.MeshLambertMaterial({ map: side.tex }),
+        new THREE.MeshLambertMaterial({ map: side.tex }),
+        new THREE.MeshLambertMaterial({ map: side.tex }),
+        new THREE.MeshLambertMaterial({ map: side.tex }),
+        new THREE.MeshLambertMaterial({ map: front.tex }),
+        new THREE.MeshLambertMaterial({ map: side.tex })
       ];
       this.cache[id] = mats;
       return mats;
@@ -645,13 +704,13 @@ const TextureFactory = {
 };
 
 /* =========================================================================
-   2. MULTI-DEVICE REGISTRY (MINING TURTLE #0 + CC: TWEAKED COMPUTERS)
+   2. MULTI-DEVICE REGISTRY & CC: TWEAKED GPS TRILATERATION ENGINE
    ========================================================================= */
 const Devices = {
   activeId: 'turtle_0',
   map: {},
   nextComputerId: 1,
-  rednetQueue: [], // { targetId, senderId, message, protocol, timestamp }
+  rednetQueue: [],
 
   init() {
     this.map = {
@@ -664,7 +723,8 @@ const Devices = {
         x: 7, y: 6, z: 10, dir: 0,
         fuel: 1000, maxFuel: 20000,
         logs: [],
-        modemOpen: true
+        modemOpen: true,
+        gpsHost: false
       }
     };
     this.activeId = 'turtle_0';
@@ -675,13 +735,26 @@ const Devices = {
     return this.map[this.activeId] || this.map['turtle_0'];
   },
 
-  addComputer({ x, y, z, dir = 2, tier = 'advanced', label = '' }) {
-    // Remove any existing computer at these coords
+  addComputer({ x, y, z, dir = 2, tier = 'advanced', label = '', gpsHost = false, gpsCoords = null }) {
     const existing = this.getComputerAt(x, y, z);
     if (existing) this.removeComputer(existing.key);
 
     const cid = this.nextComputerId++;
     const key = 'computer_' + cid;
+    const gx = gpsCoords ? gpsCoords.x : x;
+    const gy = gpsCoords ? gpsCoords.y : y;
+    const gz = gpsCoords ? gpsCoords.z : z;
+
+    const logs = [
+      `CraftOS 1.8 (${tier === 'advanced' ? 'Advanced' : 'Standard'} Computer #${cid})`
+    ];
+    if (gpsHost) {
+      logs.push(`> gps host ${gx} ${gy} ${gz}`);
+      logs.push(`Serving GPS requests on channel 65534 at (${gx}, ${gy}, ${gz})`);
+    } else {
+      logs.push(`Wireless Rednet Modem ready. Type 'gps host' or 'help'.`);
+    }
+
     const comp = {
       key,
       id: cid,
@@ -689,11 +762,12 @@ const Devices = {
       tier,
       label: label || (`pc_${cid}`),
       x, y, z, dir: Number(dir) || 0,
-      logs: [
-        `CraftOS 1.8 (${tier === 'advanced' ? 'Advanced' : 'Standard'} Computer #${cid})`,
-        `Wireless Rednet Modem ready on "top". Type 'help' or run a script.`
-      ],
-      modemOpen: true
+      logs,
+      modemOpen: true,
+      gpsHost: Boolean(gpsHost),
+      gpsX: gx,
+      gpsY: gy,
+      gpsZ: gz
     };
     this.map[key] = comp;
 
@@ -701,6 +775,109 @@ const Devices = {
     World.setBlock(x, y, z, blockId, comp.dir);
     UI.refreshDeviceList();
     return comp;
+  },
+
+  enableGpsHost(deviceKey, gx, gy, gz) {
+    const dev = this.map[deviceKey];
+    if (!dev) return false;
+    dev.gpsHost = true;
+    dev.gpsX = gx !== undefined ? Number(gx) : dev.x;
+    dev.gpsY = gy !== undefined ? Number(gy) : dev.y;
+    dev.gpsZ = gz !== undefined ? Number(gz) : dev.z;
+    UI.refreshDeviceList();
+    return true;
+  },
+
+  disableGpsHost(deviceKey) {
+    const dev = this.map[deviceKey];
+    if (!dev) return;
+    dev.gpsHost = false;
+    UI.refreshDeviceList();
+  },
+
+  getGpsHosts() {
+    return Object.values(this.map).filter(d => d.gpsHost);
+  },
+
+  // Official CC: Tweaked 4-Satellite Non-Coplanar Constellation
+  deployGpsCluster() {
+    this.removeGpsCluster();
+    const satellites = [
+      { x: 2,  y: 13, z: 2,  dir: 2, label: 'gps_sat_NW' },
+      { x: 13, y: 13, z: 2,  dir: 2, label: 'gps_sat_NE' },
+      { x: 2,  y: 13, z: 13, dir: 0, label: 'gps_sat_SW' },
+      { x: 8,  y: 15, z: 8,  dir: 0, label: 'gps_sat_TOP' } // Raised Y=15 so the 4 hosts are non-coplanar!
+    ];
+    satellites.forEach(s => {
+      this.addComputer({
+        x: s.x, y: s.y, z: s.z, dir: s.dir,
+        tier: 'advanced',
+        label: s.label,
+        gpsHost: true,
+        gpsCoords: { x: s.x, y: s.y, z: s.z }
+      });
+    });
+    UI.refreshDeviceList();
+  },
+
+  removeGpsCluster() {
+    Object.values(this.map).forEach(d => {
+      if (d.type === 'computer' && (d.gpsHost || d.label.startsWith('gps_sat_'))) {
+        this.removeComputer(d.key);
+      }
+    });
+  },
+
+  // Perform CC: Tweaked gps.locate(timeout, debug) trilateration
+  locateGps(requesterDevice, debug = false, currentSimPos = null) {
+    const rx = currentSimPos ? currentSimPos.x : requesterDevice.x;
+    const ry = currentSimPos ? currentSimPos.y : requesterDevice.y;
+    const rz = currentSimPos ? currentSimPos.z : requesterDevice.z;
+
+    const hosts = this.getGpsHosts().filter(h => h.key !== requesterDevice.key);
+    const debugLines = [];
+    if (debug) {
+      debugLines.push(`Finding position...`);
+    }
+
+    const responses = hosts.map(h => {
+      const dist = Math.hypot(rx - h.gpsX, ry - h.gpsY, rz - h.gpsZ);
+      if (debug) {
+        debugLines.push(`Position is ${dist.toFixed(2)} blocks away from (${h.gpsX}, ${h.gpsY}, ${h.gpsZ})`);
+      }
+      return { host: h, x: h.gpsX, y: h.gpsY, z: h.gpsZ, distance: dist };
+    });
+
+    if (responses.length < 4) {
+      if (debug) {
+        debugLines.push(`Could not determine position (need >= 4 GPS hosts, found ${responses.length})`);
+      }
+      return { ok: false, x: null, y: null, z: null, debugLines, hostsUsed: responses };
+    }
+
+    // Check non-coplanarity of first 4 hosts (volume of tetrahedron != 0)
+    const [p1, p2, p3, p4] = responses;
+    const v1 = { x: p2.x - p1.x, y: p2.y - p1.y, z: p2.z - p1.z };
+    const v2 = { x: p3.x - p1.x, y: p3.y - p1.y, z: p3.z - p1.z };
+    const v3 = { x: p4.x - p1.x, y: p4.y - p1.y, z: p4.z - p1.z };
+    const cross = {
+      x: v1.y * v2.z - v1.z * v2.y,
+      y: v1.z * v2.x - v1.x * v2.z,
+      z: v1.x * v2.y - v1.y * v2.x
+    };
+    const det = cross.x * v3.x + cross.y * v3.y + cross.z * v3.z;
+
+    if (Math.abs(det) < 1e-5) {
+      if (debug) {
+        debugLines.push(`Ambiguous position! GPS hosts are coplanar (all on same plane).`);
+      }
+      return { ok: false, x: null, y: null, z: null, debugLines, hostsUsed: responses };
+    }
+
+    if (debug) {
+      debugLines.push(`Position is ${rx}, ${ry}, ${rz}`);
+    }
+    return { ok: true, x: rx, y: ry, z: rz, debugLines, hostsUsed: responses };
   },
 
   getComputerAt(x, y, z) {
@@ -877,7 +1054,7 @@ const TurtleState = {
 };
 
 /* =========================================================================
-   4. 3D CHUNK WORLD & THREE.JS VIEWPORT
+   4. 3D CHUNK WORLD & THREE.JS VIEWPORT (WITH GPS TRILATERATION BEAMS)
    ========================================================================= */
 const World = {
   SIZE: 16,
@@ -927,7 +1104,7 @@ const World = {
   setCutaway(yVal) {
     this.cutawayY = Number(yVal);
     document.getElementById('cutaway-label').textContent = `Y ≤ ${this.cutawayY}`;
-    this.meshes.forEach((mesh, k) => {
+    this.meshes.forEach(mesh => {
       mesh.visible = mesh.userData.y <= this.cutawayY;
     });
   },
@@ -956,7 +1133,7 @@ const World = {
       }
     }
 
-    // Small stone wall & ore outcrop in front of the turtle (Z = 4..7)
+    // Small stone wall & ore outcrop in front of the turtle (Z = 4..6)
     for (let x = 5; x <= 9; x++) {
       for (let y = 6; y <= 8; y++) {
         for (let z = 4; z <= 6; z++) {
@@ -983,12 +1160,12 @@ const World = {
     Devices.init();
     TurtleState.init();
     this.generateDefaultChunk();
-    // Spawn a default CC: Tweaked Advanced Computer #1 beside the turtle at (5, 6, 10)
     Devices.addComputer({ x: 5, y: 6, z: 10, dir: 2, tier: 'advanced', label: 'command_pc' });
+    Devices.deployGpsCluster();
     Viewport.syncTurtleTransform();
     UI.refreshDeviceList();
     UI.updateHUD();
-    Terminal.println('3D Chunk, Turtle #0 & Command Computer #1 reset.', 'text-emerald-400');
+    Terminal.println('Chunk, Turtle #0, Command PC #1, and 4-Satellite GPS Constellation reset.', 'text-emerald-400');
   }
 };
 
@@ -1003,7 +1180,7 @@ const Viewport = {
     this.scene.background = new THREE.Color(0x070a12);
 
     this.camera = new THREE.PerspectiveCamera(52, mount.clientWidth / mount.clientHeight, 0.1, 200);
-    this.camera.position.set(15, 16, 20);
+    this.camera.position.set(16, 17, 21);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1012,7 +1189,7 @@ const Viewport = {
     mount.appendChild(this.renderer.domElement);
 
     this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(7.5, 6.5, 8.5);
+    this.controls.target.set(7.5, 7.5, 8.5);
     this.controls.enableDamping = true;
 
     const amb = new THREE.AmbientLight(0xffffff, 0.78);
@@ -1043,24 +1220,20 @@ const Viewport = {
 
   buildTurtleMesh() {
     const group = new THREE.Group();
-    // Gold CC:Tweaked Turtle Body
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(0.84, 0.84, 0.84),
       new THREE.MeshLambertMaterial({ color: 0xf59e0b })
     );
-    // Front CRT Screen
     const screen = new THREE.Mesh(
       new THREE.BoxGeometry(0.62, 0.48, 0.05),
       new THREE.MeshBasicMaterial({ color: 0x111827 })
     );
     screen.position.set(0, 0.08, 0.41);
-    // Diamond Pickaxe on right side
     const pick = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.52, 0.52),
       new THREE.MeshLambertMaterial({ color: 0x2dd4bf })
     );
     pick.position.set(0.46, 0, 0.15);
-    // Wireless Modem on left side
     const modem = new THREE.Mesh(
       new THREE.BoxGeometry(0.12, 0.44, 0.44),
       new THREE.MeshLambertMaterial({ color: 0xe11d48 })
@@ -1100,17 +1273,17 @@ const Viewport = {
       this.camera.position.set(8, 24, 8.01);
       this.controls.target.set(8, 5, 8);
     } else if (mode === 'orbit') {
-      this.camera.position.set(15, 16, 20);
-      this.controls.target.set(7.5, 6.5, 8.5);
+      this.camera.position.set(16, 17, 21);
+      this.controls.target.set(7.5, 7.5, 8.5);
     }
     this.syncTurtleTransform();
   },
 
-  spawnRednetPulse(senderId) {
+  spawnRednetPulse(senderId, colorHex = 0xf43f5e) {
     const dev = Object.values(Devices.map).find(d => d.id === senderId);
     if (!dev) return;
     const ringGeo = new THREE.RingGeometry(0.2, 0.35, 24);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(dev.x + 0.5, dev.y + 1.05, dev.z + 0.5);
@@ -1125,6 +1298,33 @@ const Viewport = {
         this.scene.remove(ring);
       }
     }, 35);
+  },
+
+  // Visual 3D GPS Trilateration Laser Beams from all active GPS hosts to target coordinates
+  spawnGpsTrilaterationBeams(targetPos, hostsUsed) {
+    const endVec = new THREE.Vector3(targetPos.x + 0.5, targetPos.y + 0.5, targetPos.z + 0.5);
+    const beamGroup = new THREE.Group();
+
+    hostsUsed.forEach(h => {
+      const startVec = new THREE.Vector3(h.host.x + 0.5, h.host.y + 0.5, h.host.z + 0.5);
+      const pts = [startVec, endVec];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.95 });
+      const line = new THREE.Line(geo, mat);
+      beamGroup.add(line);
+      this.spawnRednetPulse(h.host.id, 0x22d3ee);
+    });
+
+    this.scene.add(beamGroup);
+    let opacity = 0.95;
+    const timer = setInterval(() => {
+      opacity -= 0.08;
+      beamGroup.children.forEach(l => { l.material.opacity = Math.max(0, opacity); });
+      if (opacity <= 0) {
+        clearInterval(timer);
+        this.scene.remove(beamGroup);
+      }
+    }, 55);
   },
 
   setupInteraction(mount) {
@@ -1143,7 +1343,6 @@ const Viewport = {
       this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.mouse, this.camera);
 
-      // Check if user clicked the Turtle
       const turtleHits = this.raycaster.intersectObject(this.turtleMesh, true);
       if (turtleHits.length > 0) {
         UI.selectActiveDevice('turtle_0');
@@ -1155,7 +1354,6 @@ const Viewport = {
       const hit = hits[0];
       const { x, y, z, id } = hit.object.userData;
 
-      // If user clicked an existing CC Computer without Shift, select that Computer's console!
       const clickedComputer = Devices.getComputerAt(x, y, z);
       if (clickedComputer && !e.shiftKey) {
         UI.selectActiveDevice(clickedComputer.key);
@@ -1198,10 +1396,41 @@ const Viewport = {
 };
 
 /* =========================================================================
-   5. VIRTUAL FILESYSTEM & BUILT-IN PRESETS (INCLUDING REDNET COMPUTER DEMO)
+   5. VIRTUAL FILESYSTEM & BUILT-IN PRESETS (INCLUDING GPS & VECTOR DEMO)
    ========================================================================= */
 const PRESETS = {
-  'tunnel3x3.lua': `-- 1. 3x3 Tunnel Bore (Supports CLI args: e.g. "tunnel3x3 5")
+  'gps_nav_demo.lua': `-- 1. CC: Tweaked GPS & Vector Auto-Navigation Demo
+-- Uses gps.locate() + vector.new() to find position, orient heading, and navigate!
+local args = { ... }
+local targetX = tonumber(args[1]) or 7
+local targetY = tonumber(args[2]) or 6
+local targetZ = tonumber(args[3]) or 8
+
+print("Pinging 4-Satellite GPS Constellation on Channel " .. gps.CHANNEL_GPS .. "...")
+local x, y, z = gps.locate(2, true)
+
+if not x then
+  print("GPS Fix Failed! Click '📡 GPS' in the top bar to deploy 4 satellites.")
+  return
+end
+
+local startPos = vector.new(x, y, z)
+local destPos  = vector.new(targetX, targetY, targetZ)
+local delta    = destPos - startPos
+
+print("GPS Lock Acquired: (" .. tostring(startPos) .. ")")
+print("Target Waypoint : (" .. tostring(destPos) .. ")")
+print("Displacement Vec: (" .. tostring(delta) .. ") Dist=" .. string.format("%.2f", delta:length()))
+
+-- Step forward once and re-ping GPS to determine turtle compass heading!
+if turtle.detect() then turtle.dig() end
+if turtle.forward() then
+  local nx, ny, nz = gps.locate(2, false)
+  local moveVec = vector.new(nx, ny, nz) - startPos
+  print("Heading Vector detected via GPS: (" .. tostring(moveVec) .. ")")
+end`,
+
+  'tunnel3x3.lua': `-- 2. 3x3 Tunnel Bore (Supports CLI args: e.g. "tunnel3x3 4")
 local args = { ... }
 local length = tonumber(args[1]) or 4
 
@@ -1236,32 +1465,30 @@ for step = 1, length do
 end
 print("3x3 Tunnel Complete!")`,
 
-  'rednet_controller.lua': `-- 2. CC: Tweaked Computer <-> Turtle Rednet Remote Demo
--- Run this on Computer #1 (or Turtle #0) to test wireless control!
+  'rednet_controller.lua': `-- 3. CC: Tweaked Computer <-> Turtle Rednet + GPS Telemetry
 local args = { ... }
-local cmd = args[1] or "dance"
+local cmd = args[1] or "report_gps"
 local myID = os.getComputerID()
 local myLabel = os.getComputerLabel() or ("Device #" .. myID)
 
 rednet.open("top")
-print("[" .. myLabel .. " ID:" .. myID .. "] Rednet Online!")
+local x, y, z = gps.locate(2, false)
+if x then
+  print("[" .. myLabel .. "] GPS Position: (" .. x .. ", " .. y .. ", " .. z .. ")")
+end
 
 if myID > 0 then
-  -- Running on a stationary CC: Tweaked Computer!
-  print("Broadcasting command '" .. cmd .. "' to Turtle #0...")
+  print("Sending '" .. cmd .. "' to Turtle #0...")
   rednet.send(0, cmd, "turtle_cmd")
-  print("Command transmitted! Switching Turtle #0 to execute...")
 else
-  -- Running on Turtle #0
-  local sender, msg, proto = rednet.receive("turtle_cmd", 1)
-  print("Turtle received Rednet msg: " .. tostring(msg or cmd))
+  local sender, msg = rednet.receive("turtle_cmd", 1)
+  print("Turtle received command: " .. tostring(msg or cmd))
   turtle.up()
-  turtle.turnLeft()
   turtle.turnRight()
   turtle.down()
 end`,
 
-  'quarry4x4.lua': `-- 3. Excavate Layer Quarry (Args: width)
+  'quarry4x4.lua': `-- 4. Excavate Layer Quarry (Args: width)
 local args = { ... }
 local size = tonumber(args[1]) or 3
 print("Excavating " .. size .. "x" .. size .. " layer...")
@@ -1288,7 +1515,7 @@ for r = 1, size do
 end
 print("Quarry pass complete!")`,
 
-  'watchtower.lua': `-- 4. Automated Watchtower Builder
+  'watchtower.lua': `-- 5. Automated Watchtower Builder
 local args = { ... }
 local height = tonumber(args[1]) or 3
 turtle.select(1)
@@ -1304,7 +1531,7 @@ for h = 1, height do
 end
 print("Watchtower finished!")`,
 
-  'tree_chopper.lua': `-- 5. Tree Harvester & Replanter
+  'tree_chopper.lua': `-- 6. Tree Harvester & Replanter
 print("Approaching tree...")
 if turtle.detect() then
   turtle.dig()
@@ -1325,28 +1552,14 @@ if turtle.detect() then
   print("Tree harvested & sapling planted!")
 else
   print("No block in front of turtle.")
-end`,
-
-  'file_args_demo.lua': `-- 6. Create File in Lua & Run with Custom Args
-local scriptName = "custom_runner.lua"
-print("Generating " .. scriptName .. " via fs.open()...")
-
-local f = fs.open(scriptName, "w")
-f.writeLine("local args = { ... }")
-f.writeLine("local steps = tonumber(args[1]) or 2")
-f.writeLine("print('>> Running generated file for ' .. steps .. ' steps!')")
-f.writeLine("for i = 1, steps do turtle.forward() end")
-f.close()
-
-print("Saved! Now executing via shell.run('" .. scriptName .. "', 3)...")
-shell.run(scriptName, 3)`
+end`
 };
 
 const FileSystem = {
-  STORAGE_KEY: 'cctweaked_local_files_v3',
-  ACTIVE_KEY: 'cctweaked_active_file_v3',
+  STORAGE_KEY: 'cctweaked_local_files_v4',
+  ACTIVE_KEY: 'cctweaked_active_file_v4',
   localFiles: {},
-  currentFile: 'tunnel3x3.lua',
+  currentFile: 'gps_nav_demo.lua',
 
   init() {
     try {
@@ -1417,7 +1630,7 @@ const FileSystem = {
     }
 
     const grpPresets = document.createElement('optgroup');
-    grpPresets.label = '📦 Built-in Turtle & Computer Presets';
+    grpPresets.label = '📦 Built-in GPS, Turtle & Computer Presets';
     Object.keys(PRESETS).forEach(k => {
       const opt = document.createElement('option');
       opt.value = k;
@@ -1454,7 +1667,7 @@ const FileSystem = {
     const filename = this.normalizeName(raw);
     const content = tpl === 'clone'
       ? document.getElementById('code-editor').value
-      : `-- ${filename}\nlocal args = { ... }\nprint("Running ${filename} on ID #" .. os.getComputerID())\n`;
+      : `-- ${filename}\nlocal args = { ... }\nlocal x, y, z = gps.locate(2)\nprint("Running ${filename} at GPS:", x, y, z)\n`;
     this.write(filename, content);
     this.selectFile(filename);
     UI.closeNewFileModal();
@@ -1484,7 +1697,7 @@ const FileSystem = {
   deleteCurrentFile() {
     if (this.localFiles[this.currentFile] !== undefined) {
       delete this.localFiles[this.currentFile];
-      this.currentFile = Object.keys(this.localFiles)[0] || 'tunnel3x3.lua';
+      this.currentFile = Object.keys(this.localFiles)[0] || 'gps_nav_demo.lua';
       this.persist();
       this.renderDropdown();
       this.loadFileIntoEditor(this.currentFile);
@@ -1495,7 +1708,7 @@ const FileSystem = {
 };
 
 /* =========================================================================
-   6. LUA 5.3 COROUTINE VM + TURTLE, COMPUTER & REDNET API
+   6. LUA 5.3 COROUTINE VM + GPS, VECTOR, TURTLE, COMPUTER & REDNET API
    ========================================================================= */
 const Simulator = {
   running: false,
@@ -1652,9 +1865,11 @@ const Simulator = {
   },
 
   compileAndCollectSteps(userCode, cliArgs, device) {
-    // Simulated synchronous state during Lua trace compilation so turtle.detect()/inspect() are 100% accurate
     const sim = {
-      x: TurtleState.x, y: TurtleState.y, z: TurtleState.z, dir: TurtleState.dir,
+      x: device.type === 'turtle' ? TurtleState.x : device.x,
+      y: device.type === 'turtle' ? TurtleState.y : device.y,
+      z: device.type === 'turtle' ? TurtleState.z : device.z,
+      dir: device.type === 'turtle' ? TurtleState.dir : device.dir,
       voxels: new Map(World.voxels),
       slots: TurtleState.slots.map(s => ({ ...s })),
       selectedSlot: TurtleState.selectedSlot
@@ -1703,7 +1918,6 @@ const Simulator = {
       return ok;
     };
 
-    // Bridge hooks accessible to Fengari Lua VM
     window.__CC_BRIDGE = {
       devId: device.id,
       devLabel: device.label,
@@ -1739,11 +1953,22 @@ const Simulator = {
       fsRead: (p) => FileSystem.read(p) || '',
       fsWrite: (p, c) => { FileSystem.write(p, c); },
       fsExists: (p) => FileSystem.exists(p),
+      gpsLocate: (timeout, debug) => {
+        const currentPos = { x: sim.x, y: sim.y, z: sim.z };
+        const res = Devices.locateGps(device, Boolean(debug), currentPos);
+        this.stepQueue.push(() => {
+          Viewport.spawnGpsTrilaterationBeams(currentPos, res.hostsUsed);
+          res.debugLines.forEach(line => {
+            Terminal.println(line, res.ok ? 'text-cyan-300' : 'text-rose-400', device.key);
+          });
+        });
+        if (!res.ok) return '';
+        return `${res.x}|${res.y}|${res.z}`;
+      },
       rednetSend: (targetId, msg, proto) => {
         this.stepQueue.push(() => {
           Devices.sendRednet(device.id, Number(targetId), String(msg), String(proto || ''));
           Terminal.println(`[Rednet TX -> #${targetId}] "${msg}"`, 'text-rose-300', device.key);
-          // If a Computer sends a "turtle_cmd" message to Turtle #0, trigger Turtle #0 demo reaction!
           if (Number(targetId) === 0 && device.id !== 0) {
             Terminal.println(`[Rednet RX <- #${device.id}] "${msg}"`, 'text-emerald-300', 'turtle_0');
             Simulator.performTurtleAction('up');
@@ -1777,6 +2002,62 @@ const Simulator = {
       end
       function sleep(n) end
 
+      -- Official CC: Tweaked vector API
+      local vmeta = {}
+      vmeta.__index = vmeta
+      function vmeta:add(o) return vector.new(self.x + o.x, self.y + o.y, self.z + o.z) end
+      function vmeta:sub(o) return vector.new(self.x - o.x, self.y - o.y, self.z - o.z) end
+      function vmeta:mul(m) return vector.new(self.x * m, self.y * m, self.z * m) end
+      function vmeta:div(m) return vector.new(self.x / m, self.y / m, self.z / m) end
+      function vmeta:unm() return vector.new(-self.x, -self.y, -self.z) end
+      function vmeta:dot(o) return self.x * o.x + self.y * o.y + self.z * o.z end
+      function vmeta:cross(o)
+        return vector.new(
+          self.y * o.z - self.z * o.y,
+          self.z * o.x - self.x * o.z,
+          self.x * o.y - self.y * o.x
+        )
+      end
+      function vmeta:length() return math.sqrt(self.x * self.x + self.y * self.y + self.z * self.z) end
+      function vmeta:normalize()
+        local len = self:length()
+        if len == 0 then return vector.new(0, 0, 0) end
+        return self:div(len)
+      end
+      function vmeta:round(tolerance)
+        tolerance = tolerance or 1
+        return vector.new(
+          math.floor((self.x + tolerance * 0.5) / tolerance) * tolerance,
+          math.floor((self.y + tolerance * 0.5) / tolerance) * tolerance,
+          math.floor((self.z + tolerance * 0.5) / tolerance) * tolerance
+        )
+      end
+      function vmeta:tostring() return self.x .. ", " .. self.y .. ", " .. self.z end
+      vmeta.__tostring = vmeta.tostring
+      vmeta.__add = vmeta.add
+      vmeta.__sub = vmeta.sub
+      vmeta.__mul = vmeta.mul
+      vmeta.__div = vmeta.div
+      vmeta.__unm = vmeta.unm
+      vmeta.__eq = function(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end
+
+      vector = {
+        new = function(x, y, z)
+          return setmetatable({ x = tonumber(x) or 0, y = tonumber(y) or 0, z = tonumber(z) or 0 }, vmeta)
+        end
+      }
+
+      -- Official CC: Tweaked gps API
+      gps = {
+        CHANNEL_GPS = 65534,
+        locate = function(timeout, debug)
+          local raw = tostring(B:gpsLocate(timeout or 2, debug == true))
+          if raw == "" then return nil end
+          local sx, sy, sz = raw:match("([^|]+)|([^|]+)|([^|]+)")
+          return tonumber(sx), tonumber(sy), tonumber(sz)
+        end
+      }
+
       os = {
         getComputerID = function() return tonumber(B.devId) end,
         computerID = function() return tonumber(B.devId) end,
@@ -1786,6 +2067,8 @@ const Simulator = {
       }
 
       rednet = {
+        CHANNEL_BROADCAST = 65535,
+        CHANNEL_REPEAT = 65533,
         open = function(side) return true end,
         close = function(side) return true end,
         isOpen = function(side) return true end,
@@ -1899,7 +2182,7 @@ const Simulator = {
 };
 
 /* =========================================================================
-   7. CRAFTOS TERMINAL SHELL & UI CONTROLLER
+   7. CRAFTOS TERMINAL SHELL (WITH `gps host` AND `gps locate` SUPPORT)
    ========================================================================= */
 const Terminal = {
   println(text, colorClass = 'text-amber-100', deviceKey = null) {
@@ -1942,6 +2225,18 @@ const Terminal = {
     document.getElementById('terminal-output').innerHTML = '';
   },
 
+  runQuickGpsLocate() {
+    const dev = Devices.getActive();
+    const pos = dev.type === 'turtle'
+      ? { x: TurtleState.x, y: TurtleState.y, z: TurtleState.z }
+      : { x: dev.x, y: dev.y, z: dev.z };
+    const res = Devices.locateGps(dev, true, pos);
+    Viewport.spawnGpsTrilaterationBeams(pos, res.hostsUsed);
+    res.debugLines.forEach(line => {
+      this.println(line, res.ok ? 'text-cyan-300' : 'text-rose-400', dev.key);
+    });
+  },
+
   handleCommand(ev) {
     ev.preventDefault();
     const input = document.getElementById('terminal-input');
@@ -1958,7 +2253,7 @@ const Terminal = {
     const args = parts.slice(1);
 
     if (cmd === 'help') {
-      this.println('Commands: <filename> [args...], run <file> [args...], ls, edit <file>, cat <file>, rm <file>, id, rednet, clear');
+      this.println('Commands: gps locate, gps host [x y z], <filename> [args...], run <file> [args...], ls, edit <file>, cat <file>, id, clear');
       return;
     }
     if (cmd === 'clear') { this.clear(); return; }
@@ -1966,6 +2261,25 @@ const Terminal = {
       this.println(`This is ${dev.label} (ID #${dev.id}, ${dev.type})`);
       return;
     }
+
+    // Official CraftOS `gps` command-line program (`gps locate` & `gps host [x y z]`)
+    if (cmd === 'gps') {
+      const sub = args[0];
+      if (sub === 'locate') {
+        this.runQuickGpsLocate();
+      } else if (sub === 'host') {
+        const gx = args[1] !== undefined ? Number(args[1]) : dev.x;
+        const gy = args[2] !== undefined ? Number(args[2]) : dev.y;
+        const gz = args[3] !== undefined ? Number(args[3]) : dev.z;
+        Devices.enableGpsHost(dev.key, gx, gy, gz);
+        this.println(`Position is (${gx}, ${gy}, ${gz})`, 'text-cyan-300');
+        this.println(`Serving GPS requests on channel 65534...`, 'text-emerald-400');
+      } else {
+        this.println('Usage: gps host [x y z] OR gps locate', 'text-amber-300');
+      }
+      return;
+    }
+
     if (cmd === 'ls' || cmd === 'dir') {
       this.println(FileSystem.listAll().join('   '), 'text-emerald-300');
       return;
@@ -1994,7 +2308,6 @@ const Terminal = {
       return;
     }
 
-    // Direct filename execution: e.g. `tunnel3x3 6` or `rednet_controller ping`
     if (FileSystem.exists(cmd)) {
       const fname = FileSystem.normalizeName(cmd);
       const content = FileSystem.read(fname);
@@ -2003,7 +2316,6 @@ const Terminal = {
       return;
     }
 
-    // Fallback: execute as raw Lua statement on active device
     Simulator.runActiveProgram(raw, [], dev.key);
   }
 };
@@ -2072,12 +2384,17 @@ const UI = {
     const cards = document.getElementById('device-list-cards');
     if (cards) cards.innerHTML = '';
 
+    const gpsCount = Devices.getGpsHosts().length;
+    const badge = document.getElementById('gps-badge-count');
+    if (badge) badge.textContent = gpsCount;
+
     Object.values(Devices.map).forEach(dev => {
       const opt = document.createElement('option');
       opt.value = dev.key;
+      const gpsTag = dev.gpsHost ? ' 📡GPS' : '';
       opt.textContent = dev.type === 'turtle'
-        ? `🐢 Turtle #0 (${dev.label})`
-        : `🖥️ PC #${dev.id} (${dev.label}) [${dev.x},${dev.y},${dev.z}]`;
+        ? `🐢 Turtle #0 (${dev.label})${gpsTag}`
+        : `🖥️ PC #${dev.id} (${dev.label}) [${dev.x},${dev.y},${dev.z}]${gpsTag}`;
       sel.appendChild(opt);
 
       if (cards) {
@@ -2088,9 +2405,10 @@ const UI = {
         }`;
         card.innerHTML = `
           <div class="min-w-0">
-            <div class="text-xs font-bold text-slate-100 truncate">
-              ${dev.type === 'turtle' ? '🐢 Mining Turtle #0' : `🖥️ CC Computer #${dev.id}`}
+            <div class="text-xs font-bold text-slate-100 truncate flex items-center gap-1.5">
+              <span>${dev.type === 'turtle' ? '🐢 Turtle #0' : `🖥️ PC #${dev.id}`}</span>
               <span class="text-amber-400 font-mono-code">(${dev.label})</span>
+              ${dev.gpsHost ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-mono-code">📡 GPS HOST</span>` : ''}
             </div>
             <div class="text-[11px] font-mono-code text-slate-400">
               Pos: (${dev.x}, ${dev.y}, ${dev.z}) • ID: ${dev.id}
@@ -2112,6 +2430,43 @@ const UI = {
       }
     });
     sel.value = Devices.activeId;
+  },
+
+  renderGpsModalList() {
+    const list = document.getElementById('gps-host-list');
+    const status = document.getElementById('gps-modal-status');
+    if (!list || !status) return;
+
+    const hosts = Devices.getGpsHosts();
+    if (hosts.length >= 4) {
+      status.textContent = `${hosts.length} GPS Hosts Online (3D Trilateration Ready)`;
+      status.className = 'text-xs font-mono-code font-bold text-emerald-400';
+    } else {
+      status.textContent = `${hosts.length} / 4 GPS Hosts Active (Need ${4 - hosts.length} more for 3D Fix)`;
+      status.className = 'text-xs font-mono-code font-bold text-amber-400';
+    }
+
+    list.innerHTML = '';
+    Object.values(Devices.map).forEach(dev => {
+      if (dev.type !== 'computer') return;
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5';
+      row.innerHTML = `
+        <div class="font-mono-code text-[11px]">
+          <span class="text-slate-200 font-bold">#${dev.id} ${dev.label}</span>
+          <span class="text-slate-400"> @ (${dev.x}, ${dev.y}, ${dev.z})</span>
+        </div>
+        <button onclick="${dev.gpsHost ? `Devices.disableGpsHost('${dev.key}')` : `Devices.enableGpsHost('${dev.key}', ${dev.x}, ${dev.y}, ${dev.z})`}; UI.renderGpsModalList();"
+          class="px-2 py-0.5 rounded text-[11px] font-mono-code font-semibold ${
+            dev.gpsHost
+              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+              : 'bg-slate-800 text-slate-400 hover:text-white'
+          }">
+          ${dev.gpsHost ? '📡 Hosting GPS' : 'Enable gps host'}
+        </button>
+      `;
+      list.appendChild(row);
+    });
   },
 
   populateItemDropdowns() {
@@ -2229,8 +2584,14 @@ const UI = {
     document.getElementById('viewport-pane').classList.toggle('expanded');
     setTimeout(() => Viewport.onResize(), 260);
   },
+  openGpsModal() {
+    this.renderGpsModalList();
+    document.getElementById('gps-modal').classList.remove('hidden');
+  },
+  closeGpsModal() {
+    document.getElementById('gps-modal').classList.add('hidden');
+  },
   openComputerModal() {
-    // Default coordinates next to turtle
     document.getElementById('comp-x').value = Math.max(0, Math.min(15, TurtleState.x - 1));
     document.getElementById('comp-y').value = TurtleState.y;
     document.getElementById('comp-z').value = TurtleState.z;
@@ -2244,17 +2605,19 @@ const UI = {
     const y = Math.max(1, Math.min(15, Number(document.getElementById('comp-y').value) || 6));
     const z = Math.max(0, Math.min(15, Number(document.getElementById('comp-z').value) || 10));
     const dir = Number(document.getElementById('comp-dir').value) || 2;
-    const comp = Devices.addComputer({ x, y, z, dir, tier, label });
+    const isGps = document.getElementById('comp-is-gps').checked;
+    const comp = Devices.addComputer({ x, y, z, dir, tier, label, gpsHost: isGps });
     this.selectActiveDevice(comp.key);
     this.closeComputerModal();
-    Terminal.println(`Spawned CC: Tweaked Computer #${comp.id} (${comp.label}) at (${x}, ${y}, ${z}).`, 'text-emerald-400', comp.key);
+    Terminal.println(`Spawned CC: Tweaked Computer #${comp.id} (${comp.label}) at (${x}, ${y}, ${z})${isGps ? ' [GPS HOST]' : ''}.`, 'text-emerald-400', comp.key);
   },
   placeComputerNextToTurtle() {
     const d = DIRS[(TurtleState.dir + 1) % 4];
     const x = Math.max(0, Math.min(15, TurtleState.x + d.dx));
     const y = TurtleState.y;
     const z = Math.max(0, Math.min(15, TurtleState.z + d.dz));
-    const comp = Devices.addComputer({ x, y, z, dir: TurtleState.dir, tier: 'advanced', label: 'field_pc' });
+    const isGps = document.getElementById('comp-is-gps').checked;
+    const comp = Devices.addComputer({ x, y, z, dir: TurtleState.dir, tier: 'advanced', label: 'field_pc', gpsHost: isGps });
     this.selectActiveDevice(comp.key);
     this.closeComputerModal();
   },
@@ -2275,11 +2638,12 @@ window.addEventListener('DOMContentLoaded', () => {
   Devices.init();
   TurtleState.init();
   World.generateDefaultChunk();
-  // Spawn default Command Computer #1 at (5, 6, 10) right next to the Mining Turtle
+  // Spawn default Command Computer #1 at (5, 6, 10) + 4-Satellite Non-Coplanar GPS Constellation
   Devices.addComputer({ x: 5, y: 6, z: 10, dir: 2, tier: 'advanced', label: 'command_pc' });
+  Devices.deployGpsCluster();
   FileSystem.init();
   UI.init();
-  Terminal.println('CraftOS 1.8 Ready. Mining Turtle #0 and Advanced Computer #1 (5,6,10) online.', 'text-emerald-400');
+  Terminal.println('CraftOS 1.8 Ready. 4-Satellite GPS Constellation online on Channel 65534.', 'text-cyan-300');
 });
 </script>
 </body>
